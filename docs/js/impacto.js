@@ -300,6 +300,8 @@
     el("c4-ods-nota").textContent = "~ estimado pelo título";
 
     el("c4-conta").textContent = plural(regs.length, "registro", "registros");
+    const stat = el("stat-cinza");
+    if (stat) stat.textContent = fmt(regs.length);
     const ord = regs.slice().sort((a, b) => (b.ano || 0) - (a.ano || 0));
     el("c4-lista").innerHTML = ord.length ? `<table class="imp-tabela">
       <thead><tr><th>Título</th><th class="num">Ano</th><th>Tipo</th><th>Fonte</th><th>Ligação com a UEA e parcerias</th><th>ODS</th></tr></thead>
@@ -360,7 +362,6 @@
     renderCap1(comFiltroOds, ativos);
     renderCap2(comFiltroOds, ativos);
     renderCap3(lista, ativos);
-    renderCinza(lista);
     renderCap5(comFiltroOds, ativos);
 
     const depois = comFiltroOds.filter((w) => depoisDoConvenio(w, ativos)).length;
@@ -371,8 +372,9 @@
       <div class="topbar__stat" data-help="Trabalhos com autores da UEA e de conveniadas no recorte atual."><b>${fmt(comFiltroOds.length)}</b><small>Coautorias</small></div>
       <div class="topbar__stat" data-help="Coautorias publicadas desde o início do acordo."><b>${fmt(depois)}</b><small>Desde o convênio</small></div>
       <div class="topbar__stat" data-help="ODS distintos entre as coautorias do recorte."><b>${fmt(nOds)}</b><small>ODS relacionados</small></div>
-      <div class="topbar__stat" data-help="Documentos da UEA fora dos periódicos, depois de remover duplicatas entre fontes."><b>${fmt(D.cinza.registros.length)}</b><small>Lit. cinzenta</small></div>
+      <div class="topbar__stat" data-help="Documentos da UEA fora dos periódicos no recorte atual (mesmos filtros do capítulo 4), depois de remover duplicatas entre fontes."><b id="stat-cinza"></b><small>Lit. cinzenta</small></div>
       <div class="topbar__stat" data-help="Relatórios indexados no OpenAlex que citam coautorias do recorte."><b>${fmt(nCitantes)}</b><small>Relatórios citantes</small></div>`;
+    renderCinza(lista);
   }
 
   /* ---------- interações delegadas ---------- */
