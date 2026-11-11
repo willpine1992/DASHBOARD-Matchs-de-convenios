@@ -38,6 +38,7 @@ function gerarRelatorioImpactos({ D, F, lista, ativos, cinza, parceiras, depoisD
     const chips = [];
     if (F.pais) chips.push(`País: ${F.pais}`);
     if (F.parc) chips.push(`Conveniada: ${parcById.get(F.parc)?.nome || F.parc}`);
+    if (F.ppg) chips.push(`PPG: ${F.ppg}`);
     if (F.prof) chips.push(`Professor: ${profById.get(+F.prof)?.nome || F.prof}`);
     if (F.ods) chips.push(`ODS ${F.ods} · ${odsByN.get(+F.ods)?.nome || ""}`);
     if (F.periodo) chips.push(F.periodo === "depois" ? "Desde o início do convênio" : "Antes do convênio");
@@ -56,7 +57,8 @@ function gerarRelatorioImpactos({ D, F, lista, ativos, cinza, parceiras, depoisD
 
     /* cap. 2 */
     const profs = new Map();
-    for (const w of lista) for (const id of w.prof) {
+    const doPPG = F.ppg ? new Set(D.professores.filter((p) => (p.programas || []).includes(F.ppg)).map((p) => p.id)) : null;
+    for (const w of lista) for (const id of w.prof.filter((x) => !doPPG || doPPG.has(x))) {
       const r = profs.get(id) || { id, n: 0, parc: new Set(), ods: new Map() };
       r.n += 1;
       w.parc.filter((x) => ativos.has(x)).forEach((x) => r.parc.add(x));

@@ -24,13 +24,17 @@
   /* ---------- estado ---------- */
   const q = new URLSearchParams(location.search);
   const F = {
-    pais: q.get("pais") || "", parc: q.get("parc") || "", prof: q.get("prof") || "", ods: q.get("ods") || "",
+    pais: q.get("pais") || "", parc: q.get("parc") || "", ppg: q.get("ppg") || "", prof: q.get("prof") || "", ods: q.get("ods") || "",
     periodo: q.get("periodo") || "", nacional: q.get("nacional") === "1", gigantes: q.get("gigantes") === "1",
     cinza: q.get("cinza") || "ligada", cat: q.get("cat") || "", busca: "",
   };
   const limites = { c3: 15, c4: 15, c2: 12 };
 
   /* ---------- recortes ---------- */
+  // PPG: o trabalho entra se tiver ao menos um professor do programa
+  const programas = [...new Set(D.professores.flatMap((p) => p.programas || []))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+  const profsDoPPG = () => (F.ppg ? new Set(D.professores.filter((p) => (p.programas || []).includes(F.ppg)).map((p) => p.id)) : null);
+
   function parceirasAtivas() {
     return D.parceiras.filter((p) =>
       (F.nacional || !p.nacional) && (!F.pais || p.pais === F.pais) && (!F.parc || p.id === F.parc));
@@ -41,10 +45,12 @@
   }
   function recorteBase() {
     const ativos = new Set(parceirasAtivas().map((p) => p.id));
+    const doPPG = profsDoPPG();
     return {
       ativos,
       lista: D.trabalhos.filter((w) => {
         if (!w.parc.some((id) => ativos.has(id))) return false;
+        if (doPPG && !w.prof.some((id) => doPPG.has(id))) return false;
         if (w.gig && !F.gigantes) return false;
         if (F.prof && !w.prof.includes(+F.prof)) return false;
         if (F.periodo === "depois" && !depoisDoConvenio(w, ativos)) return false;
@@ -57,8 +63,10 @@
 
   function recorteCinza(base) {
     const profsDoRecorte = new Set(base.flatMap((w) => w.prof));
+    const doPPG = profsDoPPG();
     return D.cinza.registros.filter((r) => {
       if (F.prof && !r.prof.includes(+F.prof)) return false;
+      if (doPPG && !r.prof.some((id) => doPPG.has(id))) return false;
       if (F.cinza === "direta") {
         const ativos = new Set(parceirasAtivas().map((p) => p.id));
         if (!r.parc.some((id) => ativos.has(id))) return false;
@@ -81,7 +89,8 @@
     const visiveis = D.parceiras.filter((p) => F.nacional || !p.nacional);
     F.pais = opcoes(el("f-pais"), [...new Set(visiveis.map((p) => p.pais))].sort((a, b) => a.localeCompare(b, "pt-BR")).map((p) => [p, p]), "Todos os países", F.pais);
     F.parc = opcoes(el("f-parc"), visiveis.filter((p) => !F.pais || p.pais === F.pais).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")).map((p) => [p.id, p.nome]), "Todas as conveniadas", F.parc);
-    F.prof = opcoes(el("f-prof"), [...D.professores].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")).map((p) => [p.id, p.nome]), "Todos os professores", F.prof);
+    F.ppg = opcoes(el("f-ppg"), programas.map((p) => [p, p]), "Todos os PPGs", F.ppg);
+    F.prof = opcoes(el("f-prof"), D.professores.filter((p) => !F.ppg || (p.programas || []).includes(F.ppg)).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")).map((p) => [p.id, p.nome]), "Todos os professores", F.prof);
     F.ods = opcoes(el("f-ods"), D.ods.map((o) => [o.n, `${o.n} · ${o.nome}`]), "Todos os ODS", F.ods);
     F.cat = opcoes(el("f-cat"), [...new Set(D.cinza.registros.map((r) => r.cat))].sort((a, b) => a.localeCompare(b, "pt-BR")).map((c) => [c, c]), "Todos os tipos", F.cat);
     el("f-periodo").value = F.periodo;
@@ -91,7 +100,7 @@
   }
   function syncURL() {
     const u = new URLSearchParams();
-    for (const k of ["pais", "parc", "prof", "ods", "periodo"]) if (F[k]) u.set(k, F[k]);
+    for (const k of ["pais", "parc", "ppg", "prof", "ods", "periodo"]) if (F[k]) u.set(k, F[k]);
     if (F.nacional) u.set("nacional", "1");
     if (F.gigantes) u.set("gigantes", "1");
     if (F.cinza !== "ligada") u.set("cinza", F.cinza);
@@ -99,14 +108,14 @@
     history.replaceState(null, "", u.toString() ? "?" + u : location.pathname);
   }
   function aplicar() { preencherFiltros(); syncURL(); limites.c3 = 15; limites.c4 = 15; limites.c2 = 12; render(); }
-  for (const [id, k] of [["f-pais", "pais"], ["f-parc", "parc"], ["f-prof", "prof"], ["f-ods", "ods"], ["f-periodo", "periodo"], ["f-cinza", "cinza"], ["f-cat", "cat"]]) {
+  for (const [id, k] of [["f-pais", "pais"], ["f-parc", "parc"], ["f-ppg", "ppg"], ["f-prof", "prof"], ["f-ods", "ods"], ["f-periodo", "periodo"], ["f-cinza", "cinza"], ["f-cat", "cat"]]) {
     el(id).addEventListener("change", (e) => { F[k] = e.target.value; aplicar(); });
   }
   el("f-nacional").addEventListener("change", (e) => { F.nacional = e.target.checked; aplicar(); });
   el("f-gigantes").addEventListener("change", (e) => { F.gigantes = e.target.checked; aplicar(); });
   el("f-busca").addEventListener("input", debounce((e) => { F.busca = e.target.value; limites.c4 = 15; renderCinza(recorteBase().lista); }, 200));
   el("f-limpar").addEventListener("click", () => {
-    Object.assign(F, { pais: "", parc: "", prof: "", ods: "", periodo: "", nacional: false, gigantes: false, cinza: "ligada", cat: "", busca: "" });
+    Object.assign(F, { pais: "", parc: "", ppg: "", prof: "", ods: "", periodo: "", nacional: false, gigantes: false, cinza: "ligada", cat: "", busca: "" });
     el("f-busca").value = "";
     aplicar();
   });
@@ -180,8 +189,9 @@
   /* ---------- capítulo 2 ---------- */
   function renderCap2(lista, ativos) {
     const porProf = new Map();
+    const doPPG = profsDoPPG();
     for (const w of lista) {
-      for (const id of w.prof) {
+      for (const id of w.prof.filter((x) => !doPPG || doPPG.has(x))) {
         const r = porProf.get(id) || { id, trabs: 0, parc: new Set(), ods: new Map() };
         r.trabs += 1;
         w.parc.filter((x) => ativos.has(x)).forEach((x) => r.parc.add(x));
