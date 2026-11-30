@@ -32,15 +32,25 @@ import urllib.request
 from datetime import date
 from pathlib import Path
 
+
+def _venv_python(pasta: Path) -> Path:
+    """Python do .venv de `pasta` (Mac/Linux: bin/python; Windows: Scripts/python.exe).
+    Sem venv próprio, usa o Python atual (ambiente único em UEA/.venv)."""
+    for rel in ("bin/python", "Scripts/python.exe"):
+        if (pasta / ".venv" / rel).exists():
+            return pasta / ".venv" / rel
+    return Path(sys.executable)
+
+
 REPO_ROOT = Path(__file__).resolve().parent.parent  # .../DASHBOARD Matchs de convenios
 DASHBOARDS_ROOT = REPO_ROOT.parents[1]  # .../PROJETOS DASHBOARDS
 
 PPGS_LINHAS_PATH = DASHBOARDS_ROOT / "DATA BASE UEA" / "PPGS_LINHAS" / "output" / "ppgs_linhas.json"
 OUTPUT_PATH = REPO_ROOT / "output" / "linha_matches.json"
 
-PADRONIZACAO_PY = DASHBOARDS_ROOT / "PADRONIZAÇAO" / ".venv" / "bin" / "python"
+PADRONIZACAO_PY = _venv_python(DASHBOARDS_ROOT / "PADRONIZAÇAO")
 PADRONIZACAO_SCRIPT = DASHBOARDS_ROOT / "PADRONIZAÇAO" / "padronizar.py"
-MATCHING_PY = DASHBOARDS_ROOT / "MATCHING" / ".venv" / "bin" / "python"
+MATCHING_PY = _venv_python(DASHBOARDS_ROOT / "MATCHING")
 RERANK_SCRIPT = DASHBOARDS_ROOT / "MATCHING" / "rerank.py"
 
 OPENALEX_URL = "https://api.openalex.org/works"
