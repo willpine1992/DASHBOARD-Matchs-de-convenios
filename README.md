@@ -6,7 +6,7 @@ Dashboard interativo que cruza os **Programas de Pós-Graduação (PPG)** da
 das **instituições que já têm acordo vigente com a UEA**.
 
 É uma cópia do painel de prospecção
-([DASHBOARD PROSPECÇAO PPGxUNI.ESTR](https://github.com/willpine1992/DASHBOARD-PROSPECC-AO-PPGxUNI.ESTR))
+([FIND AN ACADEMIC PARTNER - FAAP](https://github.com/willpine1992/DASHBOARD-PROSPECC-AO-PPGxUNI.ESTR))
 com **exatamente a mesma metodologia** (linha de pesquisa × publicações OpenAlex,
 rerank semântico Sentence-BERT). Só muda a lista de alvos: em vez de países/
 universidades escolhidos para prospecção, os alvos são **todos os acordos do
